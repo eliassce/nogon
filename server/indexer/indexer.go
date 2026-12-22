@@ -36,6 +36,7 @@ import (
 
 	"github.com/blevesearch/bleve/v2"
 	"github.com/blevesearch/bleve/v2/analysis/analyzer/custom"
+	"github.com/blevesearch/bleve/v2/analysis/token/length"
 	"github.com/blevesearch/bleve/v2/analysis/token/lowercase"
 	"github.com/blevesearch/bleve/v2/analysis/tokenizer/single"
 	"github.com/blevesearch/bleve/v2/analysis/tokenizer/unicode"
@@ -46,7 +47,7 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-var Version = 9
+var Version = 10
 
 // Indexer owns the search indexes and related document storage for one Nogon
 // data directory.
@@ -2516,6 +2517,26 @@ func createMapping(lang string, keepStopwords bool) mapping.IndexMapping {
 		panic(err)
 	}
 
+	// The single tokenizer emits a token even for empty input, so the url
+	// analyzer would index an empty device name as a real empty term. That
+	// term sorts before every name and defeats Bleve's missing-last sort
+	// handling. Dropping empty tokens keeps device-less documents free of
+	// device terms, so they sort last in both directions.
+	if err := im.AddCustomTokenFilter("nonempty", map[string]any{
+		"type": length.Name,
+		"min":  float64(1),
+	}); err != nil {
+		panic(err)
+	}
+	if err := im.AddCustomAnalyzer("device", map[string]any{
+		"type":          custom.Name,
+		"char_filters":  []string{},
+		"tokenizer":     single.Name,
+		"token_filters": []string{"nonempty"},
+	}); err != nil {
+		panic(err)
+	}
+
 	fm := bleve.NewTextFieldMapping()
 	fm.Store = true
 	fm.Index = true
@@ -2528,7 +2549,7 @@ func createMapping(lang string, keepStopwords bool) mapping.IndexMapping {
 	um.IncludeTermVectors = false
 
 	deviceMap := bleve.NewTextFieldMapping()
-	deviceMap.Analyzer = "url"
+	deviceMap.Analyzer = "device"
 	deviceMap.Store = true
 	deviceMap.Index = true
 	deviceMap.IncludeTermVectors = false
