@@ -2687,7 +2687,9 @@
                                 if (event.key !== 'Escape') event.stopPropagation();
                               }}
                             >
-                              <Monitor class="size-3 shrink-0" /><span class="min-w-0">{device}</span>
+                              <Monitor class="size-3 shrink-0" /><span class="min-w-0">
+                                {device}
+                              </span>
                             </Button>
                           </div>
                         {/if}
