@@ -2,6 +2,14 @@ import { get, writable } from 'svelte/store';
 import { fetchProfile, type Profile } from './network';
 
 const DEFAULT_SERVER_URL = 'http://127.0.0.1:4433/';
+export const DEFAULT_DEVICE_NAME = 'Browser';
+export const MAX_DEVICE_ID_LENGTH = 128;
+export const MAX_DEVICE_NAME_LENGTH = 128;
+
+export type DeviceIdentity = { id: string; name: string };
+type DeviceSettings = { nogonDeviceID?: string; nogonDeviceName?: string };
+
+let pendingDeviceIdentity: Promise<DeviceIdentity> | undefined;
 export const profileMessages = {
   rejected: 'Authentication required',
   unreachable: 'Server unreachable',
@@ -57,6 +65,47 @@ export async function saveConnection(
     histerCustomHeaders: customHeaders,
     ...(changedServer && { histerProfileUserID: 0, submitPublicDocuments: false }),
   });
+}
+
+function normalizedDeviceName(value: unknown): string {
+  const name = typeof value === 'string' ? value.trim() : '';
+  return name || DEFAULT_DEVICE_NAME;
+}
+
+async function readDeviceIdentity(): Promise<DeviceIdentity> {
+  const stored = await chrome.storage.local.get<DeviceSettings>([
+    'nogonDeviceID',
+    'nogonDeviceName',
+  ]);
+  let id = stored.nogonDeviceID?.trim() || '';
+  if (!id || Array.from(id).length > MAX_DEVICE_ID_LENGTH) {
+    id = crypto.randomUUID();
+    await chrome.storage.local.set({ nogonDeviceID: id });
+  }
+  return { id, name: normalizedDeviceName(stored.nogonDeviceName) };
+}
+
+export function getDeviceIdentity(): Promise<DeviceIdentity> {
+  if (!pendingDeviceIdentity) {
+    pendingDeviceIdentity = readDeviceIdentity().finally(() => {
+      pendingDeviceIdentity = undefined;
+    });
+  }
+  return pendingDeviceIdentity;
+}
+
+export async function getDeviceSubmissionFields(): Promise<Record<string, string>> {
+  const identity = await getDeviceIdentity();
+  return { device_id: identity.id, device: identity.name };
+}
+
+export async function saveDeviceName(value: string): Promise<string> {
+  const name = normalizedDeviceName(value);
+  if (Array.from(name).length > MAX_DEVICE_NAME_LENGTH) {
+    throw new Error(`Device name must not exceed ${MAX_DEVICE_NAME_LENGTH} characters.`);
+  }
+  await chrome.storage.local.set({ nogonDeviceName: name });
+  return name;
 }
 
 export function createProfileSettings() {

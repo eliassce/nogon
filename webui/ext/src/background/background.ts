@@ -1,5 +1,5 @@
 import { fetchAPI, sendPageData, sendPDFData, sendResult } from '../modules/network';
-import { ensureDefaultServerURL } from '../modules/settings';
+import { ensureDefaultServerURL, getDeviceSubmissionFields } from '../modules/settings';
 import { getTabPageURL } from '../modules/tabs';
 
 void ensureDefaultServerURL();
@@ -613,6 +613,7 @@ async function indexPDFTab(
     if (data['histerLabel']) {
       doc['label'] = data['histerLabel'];
     }
+    Object.assign(doc, await getDeviceSubmissionFields());
 
     const r = await sendPDFData(u + 'api/add_pdf', doc, pdfBase64, documentSubmissionOptions(data));
     if (r.status === 201) {
@@ -835,6 +836,7 @@ async function submitPageData(baseURL: string, request, sender, data): Promise<I
   if (labelData['histerLabel']) {
     pageData.label = labelData['histerLabel'];
   }
+  Object.assign(pageData, await getDeviceSubmissionFields());
   const r = await sendPageData(baseURL + 'api/add', pageData, documentSubmissionOptions(data));
   applySubmissionStatus(r.status, sender, data['showIndexedBadge'] === true);
   return { status: 'ok', status_code: r.status };

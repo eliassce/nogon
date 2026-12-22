@@ -45,6 +45,7 @@ function browser({
   const removedListeners = [];
   let now = 0;
   let nextTimer = 0;
+  let uuidCalls = 0;
   let onMessage;
   let onActivated;
   let onUpdated;
@@ -68,6 +69,12 @@ function browser({
     URLSearchParams,
     console,
     btoa,
+    crypto: {
+      randomUUID: () => {
+        uuidCalls += 1;
+        return 'generated-device-id';
+      },
+    },
     createImageBitmap: async () => ({ close() {} }),
     OffscreenCanvas: class {
       constructor(width, height) {
@@ -209,6 +216,10 @@ function browser({
     icons,
     titles,
     flush,
+    storage,
+    get uuidCalls() {
+      return uuidCalls;
+    },
     tab,
     message,
     activate: () => onActivated({ tabId: 1 }),
@@ -256,6 +267,32 @@ function browser({
       }),
   };
 }
+
+test('HTML submissions reuse a stable device identifier and send the custom name', async () => {
+  const b = browser();
+  b.storage.nogonDeviceName = 'Work laptop';
+  assert.equal((await b.submit()).status_code, 201);
+  assert.equal((await b.submit()).status_code, 201);
+  assert.equal(b.documents.length, 2);
+  for (const doc of b.documents) {
+    assert.equal(doc.device_id, 'generated-device-id');
+    assert.equal(doc.device, 'Work laptop');
+    assert.equal(doc.devices, undefined);
+    assert.equal(doc.device_ids, undefined);
+  }
+  assert.equal(b.uuidCalls, 1);
+  assert.equal(b.storage.nogonDeviceID, 'generated-device-id');
+});
+
+test('PDF submissions include the device identity and default name', async () => {
+  const b = browser({ sourceURL: 'https://example.com/file.pdf', contentScript: false });
+  assert.equal((await b.indexCurrent()).status_code, 201);
+  assert.equal(b.pdfDocuments.length, 1);
+  assert.equal(b.pdfDocuments[0].device_id, 'generated-device-id');
+  assert.equal(b.pdfDocuments[0].device, 'Browser');
+  assert.equal(b.pdfDocuments[0].devices, undefined);
+  assert.equal(b.pdfDocuments[0].device_ids, undefined);
+});
 
 test('disabled automatic indexing uses only a thick red border and an explicit tooltip', async () => {
   const b = browser({ indexingEnabled: false });

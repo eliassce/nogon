@@ -10,16 +10,23 @@
   import { syncServerCookies } from '../modules/network';
   import {
     createProfileSettings,
+    DEFAULT_DEVICE_NAME,
     DEFAULT_SERVER_URL,
     ensureDefaultServerURL,
+    getDeviceIdentity,
     profileMessages,
     saveConnection,
+    saveDeviceName,
   } from '../modules/settings';
 
   let url = $state(DEFAULT_SERVER_URL);
+  let deviceName = $state(DEFAULT_DEVICE_NAME);
   let accessToken = $state('');
   let customHeaders: { name: string; value: string }[] = $state([]);
   const profile = createProfileSettings();
+  void getDeviceIdentity().then((identity) => {
+    deviceName = identity.name;
+  });
   let message = $state('');
   let messageType: 'success' | 'error' = $state('success');
 
@@ -43,6 +50,13 @@
 
   async function save(e: Event) {
     e.preventDefault();
+    try {
+      deviceName = await saveDeviceName(deviceName);
+    } catch (error) {
+      message = (error as Error).message;
+      messageType = 'error';
+      return;
+    }
     const headersToSave = customHeaders.filter((h) => h.name.trim() !== '');
     const tokenToSave = accessToken.trim();
     await saveConnection(url, tokenToSave, $state.snapshot(headersToSave));
@@ -152,6 +166,13 @@
             type="password"
             placeholder="Optional access token..."
             description="Authenticate with a global or personal access token. Leave blank to use browser cookies."
+          />
+
+          <SettingsInput
+            label="Device name"
+            bind:value={deviceName}
+            placeholder={DEFAULT_DEVICE_NAME}
+            description="Identify this browser in device filters, facets, and result sorting. The stable device identifier is generated automatically."
           />
 
           <!-- Custom Headers -->
