@@ -23,6 +23,10 @@ export interface SearchResult {
   updated?: number;
   add_count?: number;
   label?: string;
+  device?: string;
+  device_id?: string;
+  devices?: string[];
+  device_ids?: string[];
   user_id?: number;
   pinned?: boolean;
 }

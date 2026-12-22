@@ -35,6 +35,12 @@ function compareResults(a: MergedResult, b: MergedResult, sort: string): number 
     case 'domain':
       difference = compareStrings(a.domain, b.domain);
       break;
+    case 'device':
+      // Bleve sorts missing fields last in both directions.
+      if (!a.device && b.device) return 1;
+      if (a.device && !b.device) return -1;
+      difference = compareStrings(a.device ?? '', b.device ?? '');
+      break;
     default:
       difference = b.finalScore - a.finalScore || dateDifference;
   }

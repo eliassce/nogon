@@ -22,6 +22,7 @@ export async function mockAPI(
     canWrite?: boolean;
     historyResult?: boolean;
     pinned?: boolean;
+    device?: string;
     config?: Record<string, unknown>;
   } = {},
 ) {
@@ -34,6 +35,7 @@ export async function mockAPI(
     added: preview.added,
     label: 'reading',
     pinned: options.pinned,
+    device: options.device,
   };
   await page.routeWebSocket('**/search', (socket) => {
     socket.onMessage(() =>

@@ -90,6 +90,10 @@
     },
     { query: 'language:nb', description: 'Find Norwegian Bokmal, including historical no labels.' },
     { query: 'label:research', description: 'Find documents with a matching label.' },
+    {
+      query: 'device:"Work laptop"',
+      description: 'Find documents submitted by this device now or earlier.',
+    },
     { query: 'has:label', description: 'Find documents with a nonempty label.' },
     {
       query: '-has:metadata.author',
@@ -117,6 +121,10 @@
     { query: 'golang sort:-date', description: 'Least recently updated documents first.' },
     { query: 'golang sort:visits', description: 'Most visited documents first.' },
     { query: 'golang sort:domain', description: 'Order by domain from A to Z.' },
+    {
+      query: 'golang sort:device',
+      description: 'Order by the device name from the latest submission.',
+    },
   ];
 
   const urlRegexp = 'url_re:^https://example\\.com/private/';

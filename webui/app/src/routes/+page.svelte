@@ -111,6 +111,7 @@
     ArrowUpDown,
     RefreshCw,
     WifiOff,
+    Monitor,
   } from '@lucide/svelte';
   import type { HistoryItem } from '#lib/types.js';
 
@@ -140,6 +141,7 @@
     updated?: number;
     add_count?: number;
     label?: string;
+    device?: string;
     semanticScore?: number;
     finalScore?: number;
     sourceType?: 'keyword' | 'semantic' | 'both';
@@ -573,6 +575,7 @@
     eye: Eye,
     globe: Globe,
     tag: Tag,
+    monitor: Monitor,
   };
   // facetsCache maps a canonical query key to the fetched FacetsResult.
   let facetsCache = $state(new Map<string, FacetsResult>());
@@ -2665,6 +2668,26 @@
                               }}
                             >
                               <Tag class="size-3 shrink-0" /><span class="min-w-0">{label}</span>
+                            </Button>
+                          </div>
+                        {/if}
+                        {#if r.device}
+                          {@const device = r.device}
+                          <div
+                            class="result-secondary-meta flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
+                          >
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              class="result-device bg-muted-surface/60 text-text-brand-secondary hover:text-nogon-indigo h-auto min-h-6 max-w-full cursor-pointer justify-start gap-1 px-1.5 py-0 text-start text-xs hover:underline"
+                              aria-label={`Filter by device ${device}`}
+                              title={`Filter by device ${device}`}
+                              onclick={() => toggleQueryToken('device', device)}
+                              onkeydown={(event) => {
+                                if (event.key !== 'Escape') event.stopPropagation();
+                              }}
+                            >
+                              <Monitor class="size-3 shrink-0" /><span class="min-w-0">{device}</span>
                             </Button>
                           </div>
                         {/if}
