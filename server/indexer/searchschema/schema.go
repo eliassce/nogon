@@ -15,7 +15,7 @@ import (
 	"github.com/asciimoo/nogon/server/document"
 )
 
-const Version = 5
+const Version = 6
 
 type FieldKind string
 
@@ -148,6 +148,7 @@ var valueSets = map[string][]ValueDefinition{
 
 var fields = []FieldDefinition{
 	{Name: "domain", Label: "Domain", Description: "Limit results to one domain", Kind: FieldKindKeyword, IndexField: "domain", Weight: 8, Visible: true, DefaultWildcard: true},
+	{Name: "device", Label: "Device", Description: "Limit results to any device that submitted the document", Kind: FieldKindKeyword, IndexField: "devices", Visible: true},
 	{Name: "site", Label: "Site", Description: "Match a domain and its subdomains", Kind: FieldKindSite, IndexField: "domain", Visible: true},
 	{Name: "has", Label: "Has value", Description: "Find documents with a nonempty field or metadata value", Kind: FieldKindExists, ValueSet: "presence_fields", Visible: true},
 	{Name: "title", Label: "Title", Description: "Search only page titles", Kind: FieldKindText, IndexField: "title", Weight: 12, Visible: true, Phrase: true, DefaultSearch: true},
@@ -166,6 +167,7 @@ var fields = []FieldDefinition{
 
 var facets = []FacetDefinition{
 	{Name: "domains", Label: "Domains", QueryField: "domain", Kind: FacetKindTerms, Icon: "globe", DefaultSize: 10},
+	{Name: "device", Label: "Device", QueryField: "device", Kind: FacetKindTerms, Icon: "monitor", DefaultSize: 10},
 	{Name: "languages", Label: "Languages", QueryField: "language", Kind: FacetKindTerms, Icon: "globe", DefaultSize: 10},
 	{Name: "types", Label: "Type", QueryField: "type", Kind: FacetKindNumericRanges, Icon: "tag", DefaultSize: 3},
 	{Name: "visits", Label: "Visits", QueryField: "visits", Kind: FacetKindNumericRanges, Icon: "eye", DefaultSize: 4},
@@ -185,6 +187,8 @@ var sortCapabilities = SortCapabilities{
 		{Value: "-date", Label: "Date (oldest first)", Visible: true, Fields: []string{"updated", "_id"}},
 		{Value: "domain", Label: "Domain (A to Z)", Visible: true, Fields: []string{"domain", "_id"}},
 		{Value: "-domain", Label: "Domain (Z to A)", Visible: true, Fields: []string{"-domain", "_id"}},
+		{Value: "device", Label: "Device (A to Z)", Visible: true, Fields: []string{"device", "_id"}},
+		{Value: "-device", Label: "Device (Z to A)", Visible: true, Fields: []string{"-device", "_id"}},
 	},
 }
 

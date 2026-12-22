@@ -1245,14 +1245,10 @@ func serveAddPDF(c *webContext) {
 	}
 
 	d := req.Document
-	clearSubmittedStorageReferences(d)
-	if shouldSkipSubmission(c, d) || c.Config.IsSameHost(d.URL) {
-		log.Debug().Str("url", logging.URL(d.URL)).Msg("skip indexing pdf")
-		c.Response.WriteHeader(http.StatusNotAcceptable)
+	if status, err := prepareDocumentSubmission(c, d); err != nil {
+		http.Error(c.Response, err.Error(), status)
 		return
 	}
-
-	d.UserID = submittedDocumentUserID(c)
 
 	if err := c.Indexer.AddPDFContext(c.Request.Context(), d, pdfData, indexer.WithRules(c.effectiveRules())); err != nil {
 		if errors.Is(err, indexer.ErrInvalidLanguage) {

@@ -28,6 +28,13 @@ const MetadataIgnoreSkipRules = "ignore_skip_rules"
 
 const maxFaviconResponseSize = 8 * 1024 * 1024 // 8 MiB in bytes.
 
+const (
+	// MaxDeviceIDLength bounds the stable identifier supplied by a submitting client.
+	MaxDeviceIDLength = 128
+	// MaxDeviceNameLength bounds the display name used by filters, facets, and sorts.
+	MaxDeviceNameLength = 128
+)
+
 type Document struct {
 	DocumentID string         `json:"id,omitempty"`
 	URL        string         `json:"url"`
@@ -45,6 +52,10 @@ type Document struct {
 	Language   string         `json:"language"`
 	UserID     uint           `json:"user_id"`
 	Label      string         `json:"label"`
+	Device     string         `json:"device,omitempty"`
+	DeviceID   string         `json:"device_id,omitempty"`
+	Devices    []string       `json:"devices,omitempty"`
+	DeviceIDs  []string       `json:"device_ids,omitempty"`
 	AddCount   uint           `json:"add_count"`
 	Metadata   map[string]any `json:"metadata"`
 	// LanguageOverride records an explicit language choice. Empty follows detection settings.
@@ -334,6 +345,26 @@ func (d *Document) CopyFaviconFrom(source *Document) {
 
 func (d *Document) ID() string {
 	return GetDocID(d.UserID, d.URL)
+}
+
+// NormalizeDeviceSubmission trims and validates the optional device identity.
+// Device history lists are intentionally excluded because the server derives them.
+func (d *Document) NormalizeDeviceSubmission() error {
+	d.DeviceID = strings.TrimSpace(d.DeviceID)
+	d.Device = strings.TrimSpace(d.Device)
+	if d.DeviceID == "" && d.Device == "" {
+		return nil
+	}
+	if d.DeviceID == "" || d.Device == "" {
+		return errors.New("device_id and device must be provided together and be nonempty")
+	}
+	if utf8.RuneCountInString(d.DeviceID) > MaxDeviceIDLength {
+		return fmt.Errorf("device_id must not exceed %d characters", MaxDeviceIDLength)
+	}
+	if utf8.RuneCountInString(d.Device) > MaxDeviceNameLength {
+		return fmt.Errorf("device must not exceed %d characters", MaxDeviceNameLength)
+	}
+	return nil
 }
 
 // SetTrustedLocalFile marks content read from the server filesystem.

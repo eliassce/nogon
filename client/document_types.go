@@ -23,6 +23,10 @@ type Document struct {
 	LanguageOverride   string         `json:"language_override,omitempty"`
 	UserID             uint           `json:"user_id"`
 	Label              string         `json:"label"`
+	Device             string         `json:"device,omitempty"`
+	DeviceID           string         `json:"device_id,omitempty"`
+	Devices            []string       `json:"devices,omitempty"`
+	DeviceIDs          []string       `json:"device_ids,omitempty"`
 	AddCount           uint           `json:"add_count"`
 	Metadata           map[string]any `json:"metadata"`
 	SkipSensitiveCheck bool           `json:"skip_sensitive_check"`

@@ -30,11 +30,14 @@ func prepareDocumentSubmission(c *webContext, d *document.Document) (int, error)
 	return 0, nil
 }
 
-// Storage keys identify server managed blobs, not content supplied by a client.
-// Derive them from submitted HTML and favicon data for every document type.
+// Storage keys and device history are server managed, not client supplied.
+// Derive storage keys from submitted HTML and favicon data for every document type.
 func clearSubmittedStorageReferences(d *document.Document) {
 	d.HTMLKey = ""
 	d.FaviconKey = ""
+	// Device history is derived from stored submissions, never supplied by clients.
+	d.Devices = nil
+	d.DeviceIDs = nil
 }
 
 // shouldSkipSubmission checks URL allow and skip rules unless the document carries an
@@ -44,6 +47,9 @@ func shouldSkipSubmission(c *webContext, d *document.Document) bool {
 }
 
 func validateAddDocument(d *document.Document) error {
+	if err := d.NormalizeDeviceSubmission(); err != nil {
+		return err
+	}
 	if d.URL == "" {
 		return errors.New("missing url")
 	}

@@ -46,7 +46,7 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-var Version = 8
+var Version = 9
 
 // Indexer owns the search indexes and related document storage for one Nogon
 // data directory.
@@ -318,6 +318,9 @@ type storedDocumentState struct {
 	found            bool
 	label            string
 	added            int64
+	deviceID         string
+	device           string
+	devices          []deviceIdentity
 }
 
 func (s storedDocumentState) embeddingContentChanged(d *document.Document) bool {
@@ -1294,6 +1297,12 @@ func (b *MultiBatch) addExtraDocuments(ctx context.Context, d *document.Document
 		if err := ctx.Err(); err != nil {
 			return err
 		}
+		// Derived documents belong to the same submission. Do not trust device
+		// fields populated by an extractor from untrusted document content.
+		extra.DeviceID = d.DeviceID
+		extra.Device = d.Device
+		extra.DeviceIDs = nil
+		extra.Devices = nil
 		// Extractor output can contain URLs from untrusted HTML. Validate each
 		// extra document before processing can read a local file.
 		if err := b.indexer.validateFileDocument(extra); err != nil {
@@ -1320,6 +1329,9 @@ func (i *Indexer) prepareDocumentWrite(ctx context.Context, d *document.Document
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if err := d.NormalizeDeviceSubmission(); err != nil {
+		return nil, err
+	}
 	if !d.IsProcessed() {
 		if err := i.processDocument(ctx, d); err != nil {
 			return nil, err
@@ -1334,6 +1346,7 @@ func (i *Indexer) prepareDocumentWrite(ctx context.Context, d *document.Document
 		return nil, nil
 	}
 	state := i.getStoredDocumentState(d.ID())
+	mergeDocumentDevices(d, state)
 	// Resolve the final URL and owner before looking up a saved correction.
 	// Resubmissions cannot replace a pin; the update API changes or clears it.
 	if state.languageOverride != "" {
@@ -1382,6 +1395,7 @@ func (i *Indexer) save(d *document.Document) error {
 }
 
 func (i *Indexer) saveWithState(d *document.Document, state storedDocumentState) error {
+	mergeDocumentDevices(d, state)
 	plan, err := i.prepareStorageWrite(d, state)
 	if err != nil {
 		return err
@@ -1391,6 +1405,9 @@ func (i *Indexer) saveWithState(d *document.Document, state storedDocumentState)
 
 func (i *Indexer) prepareStorageWrite(d *document.Document, state storedDocumentState) (documentWritePlan, error) {
 	plan := documentWritePlan{}
+	if err := d.NormalizeDeviceSubmission(); err != nil {
+		return plan, err
+	}
 	if err := normalizeDocumentLanguageOverride(d); err != nil {
 		return plan, err
 	}
@@ -1476,7 +1493,7 @@ func (i *Indexer) getStoredDocumentState(id string) storedDocumentState {
 	var state storedDocumentState
 	q := bleve.NewDocIDQuery([]string{id})
 	req := bleve.NewSearchRequest(q)
-	req.Fields = []string{"html_key", "favicon_key", "language", "language_override", "add_count", "label", "added", "metadata." + document.MetadataIgnoreSkipRules}
+	req.Fields = []string{"html_key", "favicon_key", "language", "language_override", "add_count", "label", "added", "device", "device_id", "devices", "device_ids", "metadata." + document.MetadataIgnoreSkipRules}
 	if i.embedder != nil && i.vectorStore != nil {
 		req.Fields = append(req.Fields, "text")
 	}
@@ -1497,6 +1514,7 @@ func (i *Indexer) getStoredDocumentState(id string) storedDocumentState {
 	state.found = true
 	state.addCount = 1
 	for _, h := range res.Hits {
+		state.mergeStoredDevices(h.Fields)
 		language, _ := h.Fields["language"].(string)
 		state.languages = append(state.languages, language)
 		if language, _ := h.Fields["language_override"].(string); language != "" {
@@ -2340,6 +2358,10 @@ func (idx *Indexer) resFromHit(h *search.DocumentMatch, include resultInclude) *
 	if s, ok := h.Fields["label"].(string); ok {
 		d.Label = s
 	}
+	d.Device = firstStringField(h.Fields["device"])
+	d.DeviceID = firstStringField(h.Fields["device_id"])
+	d.Devices = stringSliceField(h.Fields["devices"])
+	d.DeviceIDs = stringSliceField(h.Fields["device_ids"])
 	if n, ok := h.Fields["add_count"].(float64); ok {
 		d.AddCount = uint(n)
 	}
@@ -2505,6 +2527,14 @@ func createMapping(lang string, keepStopwords bool) mapping.IndexMapping {
 	um.Analyzer = "url"
 	um.IncludeTermVectors = false
 
+	deviceMap := bleve.NewTextFieldMapping()
+	deviceMap.Analyzer = "url"
+	deviceMap.Store = true
+	deviceMap.Index = true
+	deviceMap.IncludeTermVectors = false
+	deviceMap.IncludeInAll = false
+	deviceMap.DocValues = true
+
 	noIdxMap := bleve.NewTextFieldMapping()
 	noIdxMap.Store = true
 	noIdxMap.Index = false
@@ -2518,6 +2548,10 @@ func createMapping(lang string, keepStopwords bool) mapping.IndexMapping {
 	docMapping.AddFieldMappingsAt("label", um)
 	docMapping.AddFieldMappingsAt("url", um)
 	docMapping.AddFieldMappingsAt("domain", um)
+	docMapping.AddFieldMappingsAt("device", deviceMap)
+	docMapping.AddFieldMappingsAt("device_id", noIdxMap)
+	docMapping.AddFieldMappingsAt("devices", deviceMap)
+	docMapping.AddFieldMappingsAt("device_ids", noIdxMap)
 	docMapping.AddFieldMappingsAt("language", um)
 	docMapping.AddFieldMappingsAt("language_override", noIdxMap)
 	docMapping.AddFieldMappingsAt("favicon", noIdxMap)

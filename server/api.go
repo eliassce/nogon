@@ -84,6 +84,22 @@ func documentLanguageOverrideSchema() *JSONSchemaField {
 	}
 }
 
+func documentDeviceIDSchema() *JSONSchemaField {
+	return &JSONSchemaField{
+		Name:        "device_id",
+		Type:        "string",
+		Description: "Optional stable submitting device identifier, at most 128 characters. Must be supplied together with device.",
+	}
+}
+
+func documentDeviceSchema() *JSONSchemaField {
+	return &JSONSchemaField{
+		Name:        "device",
+		Type:        "string",
+		Description: "Optional submitting device display name, at most 128 characters. Must be supplied together with device_id. Device history is managed by the server.",
+	}
+}
+
 func documentMetadataSchema() *JSONSchemaField {
 	return &JSONSchemaField{
 		Name:        "metadata",
@@ -426,6 +442,8 @@ func init() {
 					Description: "Source modification time as a Unix timestamp for remote file snapshots",
 				},
 				documentLanguageOverrideSchema(),
+				documentDeviceIDSchema(),
+				documentDeviceSchema(),
 				documentMetadataSchema(),
 			},
 		},
@@ -463,6 +481,8 @@ func init() {
 							Description: "User-defined label",
 						},
 						documentLanguageOverrideSchema(),
+						documentDeviceIDSchema(),
+						documentDeviceSchema(),
 						documentMetadataSchema(),
 					},
 				},
