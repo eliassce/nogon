@@ -74,6 +74,15 @@ The document identity is its normalized URL plus its owner. Nogon removes URL fr
 
 On a normal revisit, the new title, text, HTML preview, metadata, and update time replace the prior current values. If the previous HTML or favicon file is no longer referenced by another document, Nogon removes that file.
 
+Device metadata follows a different rule. The latest submission supplies the primary `device` and
+`device_id` values, while `devices` and `device_ids` retain every browser identity that submitted
+the same URL and owner. A later submission therefore adds to this history instead of replacing it.
+Renaming a browser preserves its identifier and applies the new name when identities are merged.
+
+Documents indexed before device support have no device metadata until they are submitted again.
+After upgrading, run `nogon reindex` to rebuild the search indexes with device filtering, facets,
+and sorting. Reindexing alone does not infer device identities for older documents.
+
 Versioning is separate. When a URL matches a versioning rule and content changes, Nogon stores text and HTML differences in the SQL database. These records let the preview interface reconstruct earlier content. Version records have no automatic age or count limit.
 
 Disabling a versioning rule stops future differences from being recorded. Use [purge](#purging-retained-data) to remove old differences already stored.

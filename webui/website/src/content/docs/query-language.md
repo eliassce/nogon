@@ -114,6 +114,7 @@ You can search within specific fields using the `field:value` syntax:
 - **site:** Match a domain and its subdomains, ignoring letter case
 - **has:** Find documents with a nonempty field or metadata value, such as `has:label` or `has:metadata.author`
 - **label:** - Search in document labels only
+- **device:** Filter by any device that submitted the document, including earlier submissions. Quote names containing spaces, as in `device:"Work laptop"`.
 - **language:** Filter by stored language tag, ignoring case. `en` includes regional tags such as `en-US`; `en-US` selects that region. Use `unknown` for documents without an identified language.
 - **metadata.KEY:** - Match an exact metadata value, such as `metadata.source:linkding`
 - **type:** - Filter by document type (`web` for websites, `file` or `local` for local files)
@@ -287,12 +288,13 @@ golang sort:date
 
 `sort:relevance` uses the default relevance order. `sort:date` shows the most recently updated
 documents first. `sort:visits` shows the most visited documents first. `sort:domain` groups results
-by domain.
+by domain. `sort:device` orders results from A to Z by the device name recorded for the latest
+submission. Documents without a device name appear last in both device sort directions.
 
 Prefix any sort value with a minus sign to reverse its direction. For example, `sort:-date` shows
-the oldest documents first, `sort:-visits` shows the least visited documents first, and
-`sort:-domain` orders domains from Z to A. `sort:-relevance` places the least relevant results
-first.
+the oldest documents first, `sort:-visits` shows the least visited documents first,
+`sort:-domain` orders domains from Z to A, and `sort:-device` reverses the device-name order.
+`sort:-relevance` places the least relevant results first.
 
 ```textplain
 golang sort:-date

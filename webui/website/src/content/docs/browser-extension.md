@@ -164,6 +164,16 @@ It is disabled by default.
 
 The extension checks the server connection before saving settings.
 
+### Device Identity
+
+Each browser installation generates a stable random device identifier and uses `Browser` as its
+initial device name. HTML and PDF submissions include this identity so that Nogon can filter and
+sort results by device.
+
+Open the extension's Options page to change the device name. The identifier remains unchanged when
+the name is edited. The filter `device:"Work laptop"` matches both current and earlier submissions
+from that device, while `sort:device` uses the device name from the latest submission.
+
 ### Authentication
 
 The extension supports global or personal access tokens and browser session authentication.
